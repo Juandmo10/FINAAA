@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es-PA">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0A0A0F">
+  <meta name="description" content="Fina – Tu gestor de finanzas personales">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fina">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <title>Fina – Mis Finanzas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="splash" class="splash" aria-hidden="true">
+    <span class="splash-logo">Fina</span>
+  </div>
+
+  <div id="onboarding" class="hidden">
+    <button type="button" id="onboarding-skip" class="onboarding-skip">Omitir</button>
+    <div class="onboarding-slides">
+      <div class="onboarding-slide onboarding-slide--active">
+        <h1>Hola, soy Fina</h1>
+        <p>Configuremos tus finanzas del mes desde cero. Todo queda guardado en tu dispositivo.</p>
+      </div>
+      <div class="onboarding-slide">
+        <h1>¿Cómo te llamas?</h1>
+        <p class="muted">Elige tu moneda principal</p>
+        <input type="text" id="onboarding-name" placeholder="Tu nombre" maxlength="40" autocomplete="name">
+        <select id="onboarding-currency" aria-label="Moneda"></select>
+      </div>
+      <div class="onboarding-slide onboarding-slide--scroll">
+        <h1>Vamos a calcular tus ingresos de este mes</h1>
+        <p class="muted">Agrega cada ingreso que recibiste o esperas recibir.</p>
+        <div id="ob-income-list" class="ob-list"></div>
+        <button type="button" id="ob-add-income" class="btn btn--secondary ob-add-btn">+ Agregar ingreso</button>
+        <p class="ob-total-line">Total ingresos: <strong id="ob-income-total">$0.00</strong></p>
+      </div>
+      <div class="onboarding-slide onboarding-slide--scroll">
+        <h1>Ahora vamos a ver tus gastos</h1>
+        <p class="muted">Registra lo que ya gastaste este mes.</p>
+        <div id="ob-expense-list" class="ob-list"></div>
+        <button type="button" id="ob-add-expense" class="btn btn--secondary ob-add-btn">+ Agregar gasto</button>
+        <p class="ob-total-line">Total gastos: <strong id="ob-expense-total">$0.00</strong></p>
+      </div>
+      <div class="onboarding-slide onboarding-slide--scroll">
+        <h1>¿Cuánto te queda en la cuenta?</h1>
+        <div class="ob-balance-card card">
+          <p class="muted">Ingresos − gastos</p>
+          <p id="ob-remaining-display" class="ob-remaining">$0.00</p>
+          <div class="ob-mini-stats">
+            <span>Ingresos <strong id="ob-summary-income">$0</strong></span>
+            <span>Gastos <strong id="ob-summary-expense">$0</strong></span>
+          </div>
+        </div>
+        <h2 class="ob-subtitle">¿A dónde mandarás ese dinero?</h2>
+        <p class="muted">Asigna tu saldo: comida, actividades, ahorro y más.</p>
+        <div id="ob-allocation-list" class="ob-alloc-list"></div>
+        <button type="button" id="ob-add-allocation" class="btn btn--secondary ob-add-btn">+ Añadir categoría</button>
+        <h2 class="ob-subtitle">Tus objetivos</h2>
+        <p class="muted">Reserva dinero para metas que ya tengas en mente</p>
+        <div id="ob-goals-list" class="ob-goals-list"></div>
+        <button type="button" id="ob-add-goal-alloc" class="btn btn--secondary ob-add-btn">+ Reservar para un objetivo</button>
+        <p class="ob-total-line">Asignado: <strong id="ob-allocated-total">$0.00</strong></p>
+        <p id="ob-alloc-warn" class="hero-alert hidden">Asignaste más de lo que te queda disponible</p>
+      </div>
+      <div class="onboarding-slide">
+        <h1>Todo listo</h1>
+        <p>Tu mes empieza en cero y con tu plan personalizado. Puedes editar todo cuando quieras.</p>
+        <button type="button" id="onboarding-start" class="btn btn--primary hidden" style="margin-top:1.5rem;max-width:280px">Empezar con Fina</button>
+      </div>
+    </div>
+    <div class="onboarding-footer">
+      <div class="onboarding-dots"></div>
+      <button type="button" id="onboarding-next" class="btn btn--primary" style="max-width:280px">Continuar</button>
+    </div>
+  </div>
+
+  <div id="app">
+    <div class="screens">
+      <!-- INICIO -->
+      <section id="screen-home" class="screen screen--active">
+        <header class="screen-header">
+          <p id="greeting" class="greeting">Buenos días</p>
+          <button type="button" id="btn-settings" class="btn-icon" aria-label="Configuración"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" width="22" height="22"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        </header>
+
+        <article class="card hero-card fade-in">
+          <p id="hero-month" class="hero-month">Mayo 2026</p>
+          <p class="hero-label">Saldo del mes</p>
+          <p id="hero-alert" class="hero-alert hidden"><span class="fina-icon fina-icon--sm" id="hero-alert-icon"></span> Saldo negativo este mes</p>
+          <p id="hero-balance" class="hero-balance">$0.00</p>
+          <div class="ratio-bar">
+            <div id="bar-income" class="ratio-bar__income" style="width:50%"></div>
+            <div id="bar-expense" class="ratio-bar__expense" style="width:50%"></div>
+          </div>
+          <div class="ratio-legend">
+            <span id="legend-income">Ingresos 50%</span>
+            <span id="legend-expense">Egresos 50%</span>
+          </div>
+        </article>
+
+        <div class="metrics-row fade-in">
+          <div class="card metric-card"><span class="metric-icon" data-icon="income"></span><strong id="metric-income">$0</strong><small>Ingresos</small></div>
+          <div class="card metric-card"><span class="metric-icon" data-icon="expense"></span><strong id="metric-expense">$0</strong><small>Egresos</small></div>
+          <div class="card metric-card"><span class="metric-icon" data-icon="savings"></span><strong id="metric-savings">$0</strong><small>Ahorro</small></div>
+        </div>
+
+        <article id="savings-rate-card" class="card fade-in">
+          <p class="hero-label">Tasa de ahorro</p>
+          <p id="savings-rate" class="savings-rate-value">0%</p>
+          <p id="savings-rate-msg" class="muted"></p>
+          <p id="savings-rate-desc" class="muted" style="margin-top:0.5rem"></p>
+        </article>
+
+        <article class="card fade-in">
+          <p class="hero-label">Proyección de cierre</p>
+          <p id="projection-text">A este ritmo gastarás $0 este mes</p>
+          <p id="projection-warn" class="hero-alert hidden">Superaría tus ingresos del mes</p>
+        </article>
+
+        <h2 class="section-title fade-in">Evolución mensual</h2>
+        <div id="chart-bar-skeleton" class="chart-skeleton"></div>
+        <div id="chart-bar-wrap" class="card chart-wrap hidden fade-in">
+          <canvas id="chart-bar"></canvas>
+        </div>
+
+        <article id="top-expense-card" class="card fade-in hidden">
+          <p class="hero-label">Mayor gasto del mes</p>
+          <div style="display:flex;align-items:center;gap:1rem;margin-top:0.5rem">
+            <span id="top-expense-icon" class="fina-icon-wrap fina-icon-wrap--lg"></span>
+            <div>
+              <strong id="top-expense-name"></strong>
+              <p id="top-expense-amount" style="font-weight:700;margin-top:0.25rem"></p>
+              <p id="top-expense-pct" class="muted"></p>
+            </div>
+          </div>
+        </article>
+
+        <div class="section-title fade-in">
+          <span>Recientes</span>
+          <button type="button" id="link-all-tx" class="link-btn">Ver todas</button>
+        </div>
+        <div id="recent-list" class="fade-in"></div>
+      </section>
+
+      <!-- TRANSACCIONES -->
+      <section id="screen-transactions" class="screen">
+        <header class="screen-header">
+          <h1>Transacciones</h1>
+          <button type="button" id="btn-search" class="btn-icon" aria-label="Buscar"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" width="22" height="22"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg></button>
+        </header>
+        <div id="search-bar" class="search-bar hidden">
+          <input type="search" id="search-input" placeholder="Buscar descripción o categoría…">
+        </div>
+        <div class="filters-scroll">
+          <button type="button" class="filter-pill active" data-filter="all">Todo</button>
+          <button type="button" class="filter-pill" data-filter="income">Ingresos</button>
+          <button type="button" class="filter-pill" data-filter="expense">Egresos</button>
+        </div>
+        <div class="month-selector">
+          <button type="button" id="tx-prev-month" aria-label="Mes anterior">←</button>
+          <span id="tx-month-label">Mayo 2026</span>
+          <button type="button" id="tx-next-month" aria-label="Mes siguiente">→</button>
+        </div>
+        <div class="summary-chips">
+          <div class="chip-summary">Ingresos<strong id="tx-summary-income">$0</strong></div>
+          <div class="chip-summary">Egresos<strong id="tx-summary-expense">$0</strong></div>
+          <div class="chip-summary">Balance<strong id="tx-summary-balance">$0</strong></div>
+        </div>
+        <div id="tx-list"></div>
+        <div id="tx-empty" class="empty-state hidden">
+          <svg width="120" height="80" viewBox="0 0 120 80" fill="none" aria-hidden="true">
+            <rect x="20" y="30" width="80" height="40" rx="8" stroke="#4A4860" stroke-width="2"/>
+            <path d="M40 50h40M40 58h24" stroke="#4A4860" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <p>No hay transacciones</p>
+          <button type="button" id="btn-add-first" class="btn btn--primary" style="margin-top:1rem;max-width:240px">Agregar primera</button>
+        </div>
+      </section>
+
+      <!-- OBJETIVOS -->
+      <section id="screen-goals" class="screen">
+        <header class="screen-header">
+          <h1>Objetivos</h1>
+          <button type="button" id="btn-new-goal" class="btn-icon" aria-label="Nuevo objetivo">+</button>
+        </header>
+        <article class="card goals-summary fade-in">
+          <p class="muted"><span id="goals-active-count">0</span> objetivos activos</p>
+          <p style="margin-top:0.5rem"><strong id="goals-saved">$0</strong> de <strong id="goals-targets">$0</strong></p>
+          <div class="progress-bar progress--high"><div id="goals-global-bar" class="progress-bar__fill" style="width:0%"></div></div>
+        </article>
+        <div id="goals-list"></div>
+      </section>
+
+      <!-- ANÁLISIS -->
+      <section id="screen-analysis" class="screen">
+        <header class="screen-header">
+          <h1>Análisis</h1>
+        </header>
+        <div class="month-selector">
+          <button type="button" id="analysis-prev-month">←</button>
+          <span id="analysis-month-label">Mayo 2026</span>
+          <button type="button" id="analysis-next-month">→</button>
+        </div>
+        <div id="chart-donut-skeleton" class="chart-skeleton"></div>
+        <div id="chart-donut-wrap" class="card hidden fade-in" style="position:relative;padding-bottom:1rem">
+          <div class="donut-wrap">
+            <canvas id="chart-donut"></canvas>
+            <div id="donut-center" class="donut-center">$0</div>
+          </div>
+          <div id="donut-legend"></div>
+        </div>
+        <div class="insights-grid">
+          <div class="card insight-card fade-in"><span class="insight-icon" data-icon="calendar"></span><h4>Día más caro</h4><p id="insight-expensive">—</p></div>
+          <div class="card insight-card fade-in"><span class="insight-icon" data-icon="chart"></span><h4>Promedio diario</h4><p id="insight-avg">—</p></div>
+          <div class="card insight-card fade-in"><span class="insight-icon" data-icon="calendar-check"></span><h4>Días sin gastos</h4><p id="insight-no-spend">0</p></div>
+          <div class="card insight-card fade-in"><span class="insight-icon" data-icon="lightbulb"></span><h4>Categoría más frecuente</h4><p id="insight-freq">—</p></div>
+        </div>
+        <h2 class="section-title">Por categoría</h2>
+        <div class="card fade-in" style="overflow-x:auto">
+          <table class="analysis-table">
+            <thead>
+              <tr>
+                <th class="analysis-th" data-col="category">Categoría</th>
+                <th class="analysis-th" data-col="cur">Este mes</th>
+                <th class="analysis-th" data-col="prev">Mes anterior</th>
+                <th class="analysis-th" data-col="diff">Diferencia</th>
+              </tr>
+            </thead>
+            <tbody id="analysis-table-body"></tbody>
+            <tfoot id="analysis-table-total"></tfoot>
+          </table>
+        </div>
+        <h2 class="section-title">Presupuestos</h2>
+        <div id="budgets-list"></div>
+      </section>
+
+      <!-- CONFIGURACIÓN -->
+      <section id="screen-settings" class="screen">
+        <header class="screen-header">
+          <button type="button" id="btn-back-settings" class="btn-icon" aria-label="Volver">←</button>
+          <h1>Configuración</h1>
+          <span style="width:44px"></span>
+        </header>
+        <div class="settings-section">
+          <h2>Perfil</h2>
+          <div id="settings-avatar" class="settings-avatar">F</div>
+          <input type="text" id="settings-name" placeholder="Tu nombre">
+          <button type="button" id="settings-save-name" class="btn btn--secondary">Guardar nombre</button>
+        </div>
+        <div class="settings-section">
+          <h2>Moneda</h2>
+          <div id="currency-list" class="currency-list"></div>
+        </div>
+        <div class="settings-section">
+          <h2>Presupuestos mensuales</h2>
+          <div id="budget-settings-list"></div>
+          <button type="button" id="btn-save-budgets" class="btn btn--primary" style="margin-top:1rem">Guardar presupuestos</button>
+        </div>
+        <div class="settings-section">
+          <h2>Datos</h2>
+          <button type="button" id="btn-export" class="btn btn--secondary" style="margin-bottom:0.5rem">Exportar JSON</button>
+          <label class="btn btn--secondary" style="display:block;text-align:center;cursor:pointer">
+            Importar JSON
+            <input type="file" id="import-file" accept=".json" hidden>
+          </label>
+          <button type="button" id="btn-delete-all" class="btn btn--danger" style="margin-top:1rem">Borrar todos los datos</button>
+        </div>
+        <div class="settings-section text-center">
+          <h2>Acerca de</h2>
+          <p class="muted">Versión 1.0.0</p>
+          <p class="muted">Hecha con cariño solo para ti</p>
+        </div>
+      </section>
+    </div>
+
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button type="button" class="nav-item nav-item--active" data-screen="home" aria-label="Inicio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/></svg>
+        Inicio
+      </button>
+      <button type="button" class="nav-item" data-screen="transactions" aria-label="Transacciones">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        Transacciones
+      </button>
+      <button type="button" id="nav-add" class="nav-fab" aria-label="Agregar">+</button>
+      <button type="button" class="nav-item" data-screen="goals" aria-label="Objetivos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        Objetivos
+      </button>
+      <button type="button" class="nav-item" data-screen="analysis" aria-label="Análisis">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M10 19V9M16 19v-6M22 19V3"/></svg>
+        Análisis
+      </button>
+    </nav>
+  </div>
+
+  <div id="sheet-backdrop" class="backdrop"></div>
+
+  <div id="sheet-tx" class="sheet" role="dialog" aria-labelledby="sheet-tx-title">
+    <div class="sheet-handle"></div>
+    <h2 id="sheet-tx-title">Nueva transacción</h2>
+    <div class="type-toggle">
+      <button type="button" class="type-toggle-btn" data-type="income">Ingreso</button>
+      <button type="button" class="type-toggle-btn active" data-type="expense">Egreso</button>
+    </div>
+    <div class="amount-input-wrap">
+      <span class="amount-symbol" id="amount-symbol">$</span>
+      <input type="text" id="tx-amount" inputmode="decimal" placeholder="0.00" autocomplete="off">
+    </div>
+    <p class="hero-label">Categoría</p>
+    <div id="category-grid" class="category-grid"></div>
+    <div class="form-field">
+      <label for="tx-description">Descripción <span id="desc-counter" class="muted">0/60</span></label>
+      <input type="text" id="tx-description" maxlength="60" placeholder="Descripción (opcional)">
+    </div>
+    <div class="form-field">
+      <label for="tx-date">Fecha</label>
+      <input type="date" id="tx-date">
+    </div>
+    <button type="button" id="btn-save-tx" class="btn btn--primary btn--expense">Guardar egreso</button>
+  </div>
+
+  <div id="sheet-goal" class="sheet" role="dialog">
+    <div class="sheet-handle"></div>
+    <h2>Nuevo objetivo</h2>
+    <div class="goal-types">
+      <button type="button" class="goal-type-btn" data-icon="emergency" data-label="Fondo de emergencia"></button>
+      <button type="button" class="goal-type-btn" data-icon="travel" data-label="Viaje"></button>
+      <button type="button" class="goal-type-btn" data-icon="car" data-label="Auto"></button>
+      <button type="button" class="goal-type-btn" data-icon="house" data-label="Casa"></button>
+      <button type="button" class="goal-type-btn" data-icon="book" data-label="Educación"></button>
+      <button type="button" class="goal-type-btn" data-icon="laptop" data-label="Electrónico"></button>
+      <button type="button" class="goal-type-btn" data-icon="retire" data-label="Retiro"></button>
+      <button type="button" class="goal-type-btn" data-icon="target" data-label="Personalizado"></button>
+    </div>
+    <div id="icon-grid" class="icon-grid"></div>
+    <div class="form-field"><label for="goal-name">Nombre</label><input type="text" id="goal-name"></div>
+    <div class="form-field"><label for="goal-target">Meta ($)</label><input type="number" id="goal-target" min="0" step="0.01"></div>
+    <div class="form-field"><label for="goal-current">Ya tengo ahorrado</label><input type="number" id="goal-current" min="0" step="0.01"></div>
+    <div class="form-field"><label for="goal-deadline">Fecha límite</label><input type="date" id="goal-deadline"></div>
+    <div class="form-field"><label for="goal-description">Descripción</label><textarea id="goal-description" rows="2"></textarea></div>
+    <button type="button" id="btn-save-goal" class="btn btn--primary">Guardar objetivo</button>
+  </div>
+
+  <div id="modal-delete" class="modal">
+    <div class="modal-content">
+      <h3>¿Borrar todos los datos?</h3>
+      <p class="muted">Esta acción no se puede deshacer. Escribe <strong>BORRAR</strong> para confirmar.</p>
+      <input type="text" id="delete-confirm-input" placeholder="BORRAR" style="width:100%;margin-top:1rem;padding:12px;border-radius:12px;border:1px solid var(--glass-border);background:var(--bg-base);color:var(--text-primary)">
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-delete" class="btn btn--secondary">Cancelar</button>
+        <button type="button" id="btn-confirm-delete" class="btn btn--danger">Borrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
